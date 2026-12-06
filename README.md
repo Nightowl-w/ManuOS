@@ -4,9 +4,10 @@ A clean, fast, private Windows 11 playbook for [AME Wizard](https://ameliorated.
 
 ## Install
 
-1. Download `ManuOS-Playbook.apbx` from the [latest release](../../releases/latest).
-2. Open AME Wizard and drag the file onto it. Pick your options and run.
-3. Try it in a VM first. It changes system settings.
+1. Download **AME Wizard** from its official site: https://ameliorated.io (it is a separate tool by its own authors, so it is linked here and not re-hosted).
+2. Download `ManuOS-Playbook.apbx` from the [latest release](../../releases/latest).
+3. Open AME Wizard and drag the `.apbx` file onto it. Pick your options and run.
+4. Try it in a VM first. It changes system settings.
 
 ## Updates
 
@@ -30,3 +31,4 @@ For a private repository later, users put a token in `%LOCALAPPDATA%\ManuStore\u
 - `manu-store/` Manu Store (Rust, egui)
 - `toolbox/` Manu Toolbox sources
 - `build.ps1` builds the `.apbx` (needs 7-Zip)
+
