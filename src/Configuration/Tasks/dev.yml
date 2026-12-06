@@ -1,0 +1,28 @@
+---
+title: Developer tools
+description: Python and Node.js (system-wide) and optional WSL with Kali Linux
+privilege: TrustedInstaller
+actions:
+
+  - !writeStatus: {status: "Installing Python and Node.js"}
+  - !powerShell:
+    option: "install-devtools"
+    runas: currentUserElevated
+    wait: true
+    errorAction: Ignore
+    weight: 200
+    command: >-
+      winget install -e --id Python.Python.3.13 --scope machine --silent --accept-package-agreements --accept-source-agreements;
+      winget install -e --id OpenJS.NodeJS.LTS --scope machine --silent --accept-package-agreements --accept-source-agreements
+
+  - !writeStatus: {status: "Enabling WSL and installing Kali Linux"}
+  - !powerShell:
+    option: "install-wsl-kali"
+    runas: currentUserElevated
+    wait: true
+    errorAction: Ignore
+    weight: 250
+    command: >-
+      wsl.exe --install --no-distribution;
+      wsl.exe --set-default-version 2;
+      wsl.exe --install -d kali-linux --no-launch

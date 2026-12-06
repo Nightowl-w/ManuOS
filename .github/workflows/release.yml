@@ -1,0 +1,51 @@
+﻿name: Release
+
+# Push a tag like v1.0.1 to publish a new release.
+# Users of Manu Store get an "Update" button automatically.
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Version from tag
+        shell: pwsh
+        run: |
+          $ver = "${{ github.ref_name }}".TrimStart('v')
+          if ($ver -notmatch '^\d+\.\d+\.\d+$') { $ver = '0.0.0' }
+          (Get-Content manu-store/Cargo.toml -Raw) -replace '(?m)^version = ".*"', "version = `"$ver`"" | Set-Content manu-store/Cargo.toml -NoNewline
+          (Get-Content src/playbook.conf -Raw) -replace '<Version>.*</Version>', "<Version>$ver</Version>" | Set-Content src/playbook.conf -NoNewline
+          "VERSION=$ver" | Out-File -Append $env:GITHUB_ENV
+
+      - name: Test
+        working-directory: manu-store
+        run: cargo test --release
+
+      - name: Build Manu Store
+        working-directory: manu-store
+        env:
+          MANU_UPDATE_REPO: ${{ github.repository }}
+        run: cargo build --release
+
+      - name: Build playbook
+        shell: pwsh
+        run: |
+          Copy-Item manu-store/target/release/manu-store.exe src/Executables/ManuStore.exe
+          Copy-Item manu-store/target/release/manu-store.exe ManuStore.exe
+          ./build.ps1
+
+      - name: Publish release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${{ github.ref_name }}" ManuOS-Playbook.apbx ManuStore.exe `
+            --title "Manu OS ${{ github.ref_name }}" --generate-notes

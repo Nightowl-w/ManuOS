@@ -1,0 +1,20 @@
+---
+title: Finalize
+description: Cleanup and restart of Explorer
+privilege: TrustedInstaller
+actions:
+
+  - !writeStatus: {status: "Finalizing"}
+
+  - !cmd: {command: 'setx DOTNET_CLI_TELEMETRY_OPTOUT 1', runas: currentUserElevated}
+  - !cmd: {command: 'setx POWERSHELL_TELEMETRY_OPTOUT 1', runas: currentUserElevated}
+
+  # Clear temp files
+  - !powerShell:
+    wait: true
+    errorAction: Ignore
+    command: >-
+      Remove-Item "$env:SystemRoot\Temp\*" -Recurse -Force -ErrorAction SilentlyContinue
+
+  # Restart Explorer so the theme and taskbar settings show up
+  - !taskKill: {name: "explorer", errorAction: Ignore}

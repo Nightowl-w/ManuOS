@@ -1,0 +1,4 @@
+﻿manu-store/target/
+*.apbx
+src/Executables/ManuStore.exe
+.claude/

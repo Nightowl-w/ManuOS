@@ -1,0 +1,50 @@
+---
+title: Initialization
+description: Restore point, Manu Toolbox + Manu Store install, wallpaper files
+privilege: TrustedInstaller
+actions:
+
+  - !writeStatus: {status: "Creating restore point"}
+  - !powerShell:
+    wait: true
+    errorAction: Ignore
+    weight: 40
+    command: >-
+      Enable-ComputerRestore -Drive "$env:SystemDrive\";
+      Checkpoint-Computer -Description 'Before Manu OS Playbook' -RestorePointType MODIFY_SETTINGS
+
+  - !writeStatus: {status: "Installing Manu Toolbox"}
+  - !cmd:
+    exeDir: true
+    command: 'if not exist "%ProgramFiles%\ManuOS" mkdir "%ProgramFiles%\ManuOS" & copy /y "ManuToolbox.exe" "%ProgramFiles%\ManuOS\ManuToolbox.exe"'
+    weight: 20
+  - !powerShell:
+    wait: true
+    errorAction: Ignore
+    command: >-
+      $s = (New-Object -ComObject WScript.Shell).CreateShortcut('C:\Users\Public\Desktop\Manu Toolbox.lnk');
+      $s.TargetPath = "$env:ProgramFiles\ManuOS\ManuToolbox.exe";
+      $s.WorkingDirectory = "$env:ProgramFiles\ManuOS";
+      $s.Save();
+      Copy-Item 'C:\Users\Public\Desktop\Manu Toolbox.lnk' "$env:ProgramData\Microsoft\Windows\Start Menu\Programs\Manu Toolbox.lnk" -Force
+
+  - !writeStatus: {status: "Installing Manu Store"}
+  - !cmd:
+    exeDir: true
+    command: 'if not exist "%ProgramFiles%\ManuOS" mkdir "%ProgramFiles%\ManuOS" & copy /y "ManuStore.exe" "%ProgramFiles%\ManuOS\ManuStore.exe"'
+    weight: 20
+  - !powerShell:
+    wait: true
+    errorAction: Ignore
+    command: >-
+      $s = (New-Object -ComObject WScript.Shell).CreateShortcut('C:\Users\Public\Desktop\Manu Store.lnk');
+      $s.TargetPath = "$env:ProgramFiles\ManuOS\ManuStore.exe";
+      $s.WorkingDirectory = "$env:ProgramFiles\ManuOS";
+      $s.Save();
+      Copy-Item 'C:\Users\Public\Desktop\Manu Store.lnk' "$env:ProgramData\Microsoft\Windows\Start Menu\Programs\Manu Store.lnk" -Force
+
+  - !cmd:
+    exeDir: true
+    command: 'robocopy "Wallpapers" "%WINDIR%\Web\Wallpaper\Manu" /E /IM /IT /NP'
+    ignoreErrors: true
+    weight: 20

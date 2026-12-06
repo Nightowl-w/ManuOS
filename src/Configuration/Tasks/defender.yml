@@ -1,0 +1,17 @@
+---
+title: Windows Defender
+description: Optional - turns Defender off and keeps it off until re-enabled in Manu Toolbox
+privilege: TrustedInstaller
+actions:
+
+  # Needs Tamper Protection to be OFF beforehand (Windows Security > Virus and threat protection settings).
+  # Re-enable any time: Manu Toolbox > Defender > Enable Defender.
+  - !writeStatus: {status: "Turning Windows Defender off"}
+  - !run:
+    option: "disable-defender"
+    path: "%ProgramFiles%\\ManuOS"
+    exe: "ManuToolbox.exe"
+    args: "--defender-off"
+    wait: true
+    errorAction: Ignore
+    weight: 60

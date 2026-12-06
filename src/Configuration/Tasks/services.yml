@@ -1,0 +1,36 @@
+---
+title: Services
+description: Disables telemetry and diagnostics services (startup 4 = Disabled)
+privilege: TrustedInstaller
+actions:
+
+  - !writeStatus: {status: "Configuring services"}
+
+  # Connected User Experiences and Telemetry
+  - !service: {name: 'DiagTrack', operation: change, startup: 4}
+  # WAP Push Message Routing
+  - !service: {name: 'dmwappushservice', operation: change, startup: 4}
+  # Windows Error Reporting
+  - !service: {name: 'WerSvc', operation: change, startup: 4}
+  # Diagnostics Hub Standard Collector
+  - !service: {name: 'diagnosticshub.standardcollector.service', operation: change, startup: 4}
+  # Windows Insider Service
+  - !service: {name: 'wisvc', operation: change, startup: 4}
+  # Diagnostic Service Host / System Host
+  - !service: {name: 'WdiServiceHost', operation: change, startup: 4}
+  - !service: {name: 'WdiSystemHost', operation: change, startup: 4}
+  # Intel Telemetry (ignored if not present)
+  - !service: {name: 'Telemetry', operation: change, startup: 4, errorAction: Ignore}
+  # Retail Demo, Fax, Remote Registry
+  - !service: {name: 'RetailDemo', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'Fax', operation: change, startup: 4, errorAction: Ignore}
+  - !service: {name: 'RemoteRegistry', operation: change, startup: 4, errorAction: Ignore}
+
+  # Telemetry scheduled tasks
+  - !powerShell:
+    wait: true
+    errorAction: Ignore
+    command: >-
+      Get-ScheduledTask -TaskPath '\Microsoft\Windows\Application Experience\*' | Disable-ScheduledTask;
+      Get-ScheduledTask -TaskPath '\Microsoft\Windows\Customer Experience Improvement Program\*' | Disable-ScheduledTask;
+      Get-ScheduledTask -TaskPath '\Microsoft\Windows\Feedback\Siuf\*' | Disable-ScheduledTask

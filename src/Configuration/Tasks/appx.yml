@@ -1,0 +1,74 @@
+---
+title: APPX
+description: Removes bloatware, keeps essential apps
+privilege: TrustedInstaller
+actions:
+
+  # KEPT (never touched): Microsoft.ZuneMusic (new Media Player: music + video), Microsoft.ScreenSketch (Snipping Tool),
+  # Microsoft.Windows.Photos, Microsoft.WindowsCalculator, Microsoft.WindowsNotepad, Microsoft.Paint,
+  # Microsoft.WindowsTerminal, Microsoft.WindowsStore, Microsoft.DesktopAppInstaller (winget), Microsoft.VCLibs/NET/UI.Xaml frameworks,
+  # Microsoft.HEIFImageExtension / WebpImageExtension / VP9VideoExtensions / HEVCVideoExtension (codecs), Microsoft.SecHealthUI (Defender).
+
+  - !writeStatus: {status: "Removing bloatware"}
+  - !powerShell:
+    wait: true
+    errorAction: Ignore
+    weight: 60
+    command: >-
+      $bloat = @(
+        'Microsoft.BingNews','Microsoft.BingWeather','Microsoft.BingSearch','Microsoft.BingFinance','Microsoft.BingSports','Microsoft.BingTranslator',
+        'Clipchamp.Clipchamp','Microsoft.MicrosoftSolitaireCollection','Microsoft.MicrosoftOfficeHub','Microsoft.Office.OneNote',
+        'Microsoft.ZuneVideo','Microsoft.Todos','Microsoft.PowerAutomateDesktop','Microsoft.Whiteboard','Microsoft.MicrosoftJournal',
+        'Microsoft.GetHelp','Microsoft.Getstarted','Microsoft.WindowsFeedbackHub','MicrosoftCorporationII.QuickAssist','MicrosoftCorporationII.MicrosoftFamily',
+        'Microsoft.YourPhone','MicrosoftWindows.CrossDevice','Microsoft.People','Microsoft.WindowsMaps','Microsoft.WindowsAlarms',
+        'microsoft.windowscommunicationsapps','Microsoft.OutlookForWindows','Microsoft.Windows.OutlookForWindows','MSTeams','MicrosoftTeams',
+        'Microsoft.Copilot','Microsoft.Windows.Ai.Copilot.Provider','Microsoft.549981C3F5F10','Microsoft.Windows.DevHome','Microsoft.DevHome',
+        'Microsoft.SkypeApp','Microsoft.Microsoft3DViewer','Microsoft.MixedReality.Portal','Microsoft.Print3D','Microsoft.Advertising.Xaml',
+        'Microsoft.StartExperiencesApp','MicrosoftWindows.Client.WebExperience','Microsoft.WidgetsPlatformRuntime','Microsoft.MicrosoftPowerBIForWindows',
+        'Microsoft.NetworkSpeedTest','Microsoft.News','Microsoft.Messaging','Microsoft.OneConnect','Microsoft.Wallet','Microsoft.MicrosoftStickyNotesStub'
+      );
+      $sponsored = @('*CandyCrush*','*SpotifyAB*','*Disney*','*TikTok*','*Instagram*','*Facebook*','*Netflix*','*AmazonVideo*','*PrimeVideo*','*LinkedIn*','*Twitter*','*Duolingo*','*Hulu*','*Roblox*','*McAfee*','*Dolby*','*AdobeExpress*','*Adobe.Photoshop*','*ClipChamp*','*HiddenCity*','*Royal Revolt*','*FarmVille*','*MarchofEmpires*','*BubbleWitch*','*Minecraft*Education*','*DropboxOEM*','*Evernote*','*Pinterest*','*Viber*','*Shazam*','*Microsoft.MicrosoftEdge.Stable*');
+      foreach ($n in $bloat) {
+        Get-AppxPackage -AllUsers -Name $n | Remove-AppxPackage -AllUsers -ErrorAction SilentlyContinue;
+        Get-AppxProvisionedPackage -Online | Where-Object { $_.DisplayName -eq $n } | Remove-AppxProvisionedPackage -Online -ErrorAction SilentlyContinue | Out-Null
+      };
+      foreach ($p in $sponsored) {
+        if ($p -like '*MicrosoftEdge*') { continue }
+        Get-AppxPackage -AllUsers | Where-Object { $_.Name -like $p -and -not $_.NonRemovable } | Remove-AppxPackage -AllUsers -ErrorAction SilentlyContinue;
+        Get-AppxProvisionedPackage -Online | Where-Object { $_.DisplayName -like $p } | Remove-AppxProvisionedPackage -Online -ErrorAction SilentlyContinue | Out-Null
+      }
+
+  - !powerShell:
+    option: "remove-appx-xbox"
+    wait: true
+    errorAction: Ignore
+    weight: 15
+    command: >-
+      'Microsoft.XboxApp','Microsoft.GamingApp','Microsoft.XboxGamingOverlay','Microsoft.XboxGameOverlay','Microsoft.XboxIdentityProvider','Microsoft.XboxSpeechToTextOverlay','Microsoft.Xbox.TCUI' | ForEach-Object {
+        Get-AppxPackage -AllUsers -Name $_ | Remove-AppxPackage -AllUsers;
+        Get-AppxProvisionedPackage -Online | Where-Object DisplayName -eq $_ | Remove-AppxProvisionedPackage -Online
+      }
+
+  - !powerShell:
+    option: "remove-appx-extras"
+    wait: true
+    errorAction: Ignore
+    weight: 10
+    command: >-
+      'Microsoft.MicrosoftStickyNotes','Microsoft.WindowsCamera','Microsoft.WindowsSoundRecorder' | ForEach-Object {
+        Get-AppxPackage -AllUsers -Name $_ | Remove-AppxPackage -AllUsers;
+        Get-AppxProvisionedPackage -Online | Where-Object DisplayName -eq $_ | Remove-AppxProvisionedPackage -Online
+      }
+
+  - !writeStatus: {status: "Removing OneDrive"}
+  - !powerShell:
+    option: "remove-onedrive"
+    wait: true
+    errorAction: Ignore
+    weight: 30
+    command: >-
+      Stop-Process -Name OneDrive -Force -ErrorAction SilentlyContinue;
+      $setup = @("$env:SystemRoot\SysWOW64\OneDriveSetup.exe","$env:SystemRoot\System32\OneDriveSetup.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1;
+      if ($setup) { Start-Process $setup -ArgumentList '/uninstall' -Wait };
+      New-Item 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\OneDrive' -Force | Out-Null;
+      New-ItemProperty 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\OneDrive' -Name DisableFileSyncNGSC -Value 1 -PropertyType DWord -Force | Out-Null

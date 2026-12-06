@@ -1,0 +1,80 @@
+---
+title: Linux style
+description: Terminal tools, tiling window manager, top bar and launcher for a Linux-like desktop
+privilege: TrustedInstaller
+actions:
+
+  - !writeStatus: {status: "Installing Linux-style shell tools"}
+  - !powerShell:
+    option: "linux-shell"
+    runas: currentUserElevated
+    wait: true
+    errorAction: Ignore
+    weight: 250
+    command: >-
+      foreach ($id in 'Git.Git','Starship.Starship','DEVCOM.JetBrainsMonoNerdFont','eza-community.eza','sharkdp.bat','junegunn.fzf','BurntSushi.ripgrep.MSVC','gerardog.gsudo') {
+      winget install -e --id $id --silent --accept-package-agreements --accept-source-agreements };
+      $lines = @(
+      '# Manu OS: Linux style shell',
+      'if (Get-Command starship -ErrorAction SilentlyContinue) { Invoke-Expression (&starship init powershell) }',
+      'Remove-Item Alias:ls, Alias:cat -Force -ErrorAction SilentlyContinue',
+      'function ls { eza --icons --group-directories-first @args }',
+      'function ll { eza -lah --icons --group-directories-first @args }',
+      'function la { eza -a --icons --group-directories-first @args }',
+      'function cat { bat --paging=never @args }',
+      'function grep { rg @args }',
+      'function which { (Get-Command @args).Source }',
+      'function touch { param($f) if (Test-Path $f) { (Get-Item $f).LastWriteTime = Get-Date } else { New-Item $f -ItemType File | Out-Null } }',
+      'function sudo { gsudo @args }',
+      'function update { winget upgrade --all }',
+      'function .. { Set-Location .. }',
+      'try { Set-PSReadLineOption -EditMode Emacs; Set-PSReadLineOption -PredictionSource History } catch {}'
+      );
+      $text = $lines -join [Environment]::NewLine;
+      foreach ($p in "$env:SystemRoot\System32\WindowsPowerShell\v1.0\profile.ps1", "$env:ProgramFiles\PowerShell\7\profile.ps1") {
+      $dir = Split-Path $p; if (Test-Path $dir) { Set-Content -Path $p -Value $text -Encoding UTF8 } };
+      $cfg = Join-Path $env:USERPROFILE '.config'; New-Item -ItemType Directory -Force $cfg | Out-Null;
+      $arrow = [char]0x276F;
+      Set-Content -Path (Join-Path $cfg 'starship.toml') -Encoding UTF8 -Value ('add_newline = false' + [Environment]::NewLine + 'format = "$username$hostname$directory$git_branch$git_status$character"' + [Environment]::NewLine + '[character]' + [Environment]::NewLine + 'success_symbol = "[' + $arrow + '](bold red)"' + [Environment]::NewLine + 'error_symbol = "[' + $arrow + '](bold yellow)"' + [Environment]::NewLine + '[directory]' + [Environment]::NewLine + 'style = "bold red"');
+      $ts = Get-ChildItem "$env:LOCALAPPDATA\Packages\Microsoft.WindowsTerminal*\LocalState\settings.json" -ErrorAction SilentlyContinue | Select-Object -First 1;
+      if ($ts) { try { $raw = (Get-Content $ts.FullName -Raw) -replace '(?m)^\s*//.*$', ''; $j = $raw | ConvertFrom-Json;
+      if (-not $j.profiles.defaults) { $j.profiles | Add-Member -NotePropertyName defaults -NotePropertyValue ([pscustomobject]@{}) };
+      $j.profiles.defaults | Add-Member -NotePropertyName font -NotePropertyValue ([pscustomobject]@{ face = 'JetBrainsMono Nerd Font'; size = 11 }) -Force;
+      $j.profiles.defaults | Add-Member -NotePropertyName opacity -NotePropertyValue 85 -Force;
+      $j.profiles.defaults | Add-Member -NotePropertyName useAcrylic -NotePropertyValue $true -Force;
+      $j | ConvertTo-Json -Depth 20 | Set-Content $ts.FullName -Encoding UTF8 } catch {} }
+
+  - !writeStatus: {status: "Installing tiling window manager and top bar"}
+  - !powerShell:
+    option: "linux-tiling"
+    runas: currentUserElevated
+    wait: true
+    errorAction: Ignore
+    weight: 250
+    command: >-
+      foreach ($id in 'LGUG2Z.komorebi','LGUG2Z.whkd','AmN.yasb') {
+      winget install -e --id $id --silent --accept-package-agreements --accept-source-agreements };
+      $env:Path = [Environment]::GetEnvironmentVariable('Path','Machine') + ';' + [Environment]::GetEnvironmentVariable('Path','User');
+      komorebic quickstart;
+      komorebic enable-autostart --whkd;
+      yasbc enable-autostart --task
+
+  - !writeStatus: {status: "Installing app launcher"}
+  - !powerShell:
+    option: "linux-launcher"
+    runas: currentUserElevated
+    wait: true
+    errorAction: Ignore
+    weight: 100
+    command: >-
+      winget install -e --id Flow-Launcher.Flow-Launcher --silent --accept-package-agreements --accept-source-agreements
+
+  - !powerShell:
+    option: "linux-autohide-taskbar"
+    runas: currentUserElevated
+    wait: true
+    errorAction: Ignore
+    command: >-
+      $k = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\StuckRects3';
+      $v = (Get-ItemProperty $k).Settings; $v[8] = 3;
+      Set-ItemProperty $k -Name Settings -Value $v

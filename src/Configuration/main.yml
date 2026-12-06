@@ -1,0 +1,16 @@
+---
+title: Manu OS
+description: Manu OS main configuration
+privilege: Admin
+actions:
+
+  - !task: {path: 'Tasks\start.yml'}
+  - !task: {path: 'Tasks\appx.yml'}
+  - !task: {path: 'Tasks\services.yml'}
+  - !task: {path: 'Tasks\privacy.yml'}
+  - !task: {path: 'Tasks\performance.yml'}
+  - !task: {path: 'Tasks\dev.yml'}
+  - !task: {path: 'Tasks\defender.yml'}
+  - !task: {path: 'Tasks\explorer.yml'}
+  - !task: {path: 'Tasks\linux.yml'}
+  - !task: {path: 'Tasks\final.yml'}
